@@ -23,7 +23,7 @@ A caller makes a `Canvas<R>`, draws on it, then reads it back in a glyph set.
           wedge, dot, segment
    │
    ▼
- cells: a glyph or the sides of lines, a role, a background role
+ cells: a glyph or the sides of lines, a role, a background role, an emphasis
    │
    ▼
  read ─── rows(GlyphSet), lines(GlyphSet)     canvas        glyph: the character for each cell
@@ -36,7 +36,7 @@ A caller makes a `Canvas<R>`, draws on it, then reads it back in a glyph set.
 
 The crate owns:
 
-- The cell grid: each cell holds one glyph, its width, a colour role and the role behind it.
+- The cell grid: each cell holds one glyph, its width, a colour role, the role behind it and, for text, its emphasis.
 - Drawing on it: text, lines and boxes whose crossings merge into the right junction glyph, and node shapes.
 - Drawing finer than a cell: blocks filling a cell by eighths, lines one eighth thick, wedges under or over a slanted edge, and dots on a grid that cuts each cell in 2 to 8.
 - Glyph sets: which characters a drawing uses, avoiding East Asian ambiguous-width glyphs where Unicode has a choice.
@@ -67,7 +67,7 @@ The crate never:
 | `symbol` | `Symbol`: a node on one cell, and its glyph |
 | `tip` | `Tip`: what an edge draws where it meets a node, and its glyph |
 | `styled` | A cell as it is read back: its character, its role and the role behind it; what `canvas` asks of `block`, `pixel` and `wedge` |
-| `text` | Which characters a cell can hold and how wide they are |
+| `text` | Which characters a cell can hold and how wide they are; `Style` and `Emphasis`, what text is written with |
 | `geometry` | `Point`, `Rect`, `Direction` |
 
 ## Canvas: the contract
@@ -101,6 +101,9 @@ A line or a segment only walks the cells on the canvas, so its cost is bounded b
 - Control and zero-width characters are left out, so every row is exactly as wide as the canvas.
 - `text_cut` cuts text to a width, or at the right edge of the canvas.
   When cut, it ends on `⋯` (`~` in ASCII); `…` would be East Asian ambiguous.
+- Text is written in a role, or in a `Style`: a role and an `Emphasis`, bold, italic or both.
+  The caller maps the emphasis as it maps the role, so the canvas writes no escape for it either.
+- The emphasis stays with the text cells and their ellipsis; any other drawing over them has none.
 
 ### Roles
 
@@ -112,9 +115,10 @@ A line or a segment only walks the cells on the canvas, so its cost is bounded b
 
 ### Output
 
-- `rows` yields each row as runs of text sharing a role and a background, without `\n`.
+- `rows` yields each row as runs of text sharing a role, a background and an emphasis, without `\n`.
 - `lines` yields each row's text alone.
 - A run's `background` is the role behind its characters, `None` where nothing is.
+- A run's `emphasis` is none but on text written with one.
 
 ### Cost
 

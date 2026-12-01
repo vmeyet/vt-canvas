@@ -65,20 +65,22 @@ assert_eq!(lines, ["╭───╮    ╭───╮", "│ A ├───▸�
 The line that starts on box `A` merges into its border as `├`.
 
 To add colour, read the rows with `Canvas::rows` instead.
-Each row comes as runs of text that share a role and a background role.
-You map each role to a colour of your palette.
+Each row comes as runs of text that share a role, a background role and an emphasis.
+You map each role to a colour of your palette, and the emphasis to bold and italic.
 
 ```rust
-# use vt_canvas::{Canvas, GlyphSet, Point};
+# use vt_canvas::{Canvas, Emphasis, GlyphSet, Point, Style};
 # let mut canvas = Canvas::<u8>::new(4, 1)?;
-# canvas.text(Point::new(0, 0), "ab", 1);
+canvas.text(Point::new(0, 0), "ab", 1);
+canvas.text(Point::new(2, 0), "cd", Style { role: 1, emphasis: Emphasis::BOLD });
 for runs in canvas.rows(GlyphSet::Unicode) {
     for run in runs {
         let colour = match run.role {
             1 => "green",
             _ => "default",
         };
-        // Write run.text in `colour`, through your own sanitizer.
+        let bold = run.emphasis.is_bold();
+        // Write run.text in `colour`, in bold when `bold`, through your own sanitizer.
     }
 }
 # Ok::<(), vt_canvas::Error>(())
@@ -88,7 +90,7 @@ for runs in canvas.rows(GlyphSet::Unicode) {
 
 | Feature | What you get |
 |---|---|
-| Text | Cut at a width with an ellipsis (`⋯`); wide characters take two cells; `text_width` measures text the way the canvas draws it. |
+| Text | Cut at a width with an ellipsis (`⋯`); wide characters take two cells; bold and italic as an `Emphasis`; `text_width` measures text the way the canvas draws it. |
 | Lines and boxes | Horizontal and vertical lines, paths and frames in four kinds: light, heavy, double, dashed. |
 | Junction merging | Where lines cross or meet, the cell gets the right junction: `┼ ╋ ╪ ┤`. |
 | Shapes | 14 node shapes from Mermaid's flowcharts: rectangle, stadium, diamond, hexagon, cylinder… |
