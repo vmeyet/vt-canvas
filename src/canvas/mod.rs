@@ -12,7 +12,7 @@ use crate::role::Role;
 use crate::shape::Mark;
 use crate::styled::Styled;
 use crate::symbol::Symbol;
-use crate::text;
+use crate::text::{self, Emphasis, Style};
 use crate::tip::Tip;
 use crate::wedge::Wedge;
 
@@ -21,7 +21,7 @@ pub const MAX_WIDTH: u16 = 1_000;
 /// Most cells [`Canvas::new`] accepts, width times height: a narrow canvas can be tall.
 pub const MAX_CELLS: usize = 1_000_000;
 
-/// A stretch of one row whose cells share a role and a background.
+/// A stretch of one row whose cells share a role, a background and an emphasis.
 #[non_exhaustive]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Run<R> {
@@ -31,6 +31,8 @@ pub struct Run<R> {
     pub role: R,
     /// The role behind the cells' characters, `None` where nothing is: a block a later drawing left as its background.
     pub background: Option<R>,
+    /// Whether the cells' text is bold or italic: none but on text written with an emphasis.
+    pub emphasis: Emphasis,
 }
 
 /// A drawing the canvas refuses.
@@ -76,13 +78,13 @@ enum Cell<R> {
     Empty,
     Text {
         char: char,
-        role: R,
+        style: Style<R>,
     },
     /// The right half of the wide character in the cell to its left.
     WideTail,
     /// Marks where [`Canvas::text_cut`] cut its text.
     Ellipsis {
-        role: R,
+        style: Style<R>,
     },
     Line {
         sides: Sides,
@@ -152,6 +154,13 @@ impl<R: Role> Cell<R> {
     fn fills_cell(self) -> bool {
         matches!(self.cover(), Some(cover) if cover.parts >= Cover::WHOLE)
     }
+
+    fn emphasis(self) -> Emphasis {
+        match self {
+            Self::Text { style, .. } | Self::Ellipsis { style } => style.emphasis,
+            _ => Emphasis::default(),
+        }
+    }
 }
 
 /// A grid of cells to draw text, lines, frames, shapes, tips and finer than a cell on, read back as rows of styled runs.
@@ -189,26 +198,28 @@ impl<R: Role> Canvas<R> {
 
     /// Writes `text` on one row from `at`, cut at the right edge; see [`text_width`](crate::text_width) for what it leaves out.
     ///
+    /// `style` is a role, or a [`Style`] when the text is bold or italic.
     /// A wide character is drawn on its left cell's background: the terminal paints one colour behind both its columns.
-    pub fn text(&mut self, at: Point, text: &str, role: R) {
-        self.write(at, text, self.width, role);
+    pub fn text(&mut self, at: Point, text: &str, style: impl Into<Style<R>>) {
+        self.write(at, text, self.width, style.into());
     }
 
     /// Writes `text` like [`text`](Self::text), cut to `max_width` columns, its last column an ellipsis when cut.
     ///
     /// The right edge of the canvas cuts it the same way, so text running off the canvas still ends on an ellipsis.
     /// Text is not padded: a column left after the ellipsis, when a wide character did not fit, keeps what was there.
-    pub fn text_cut(&mut self, at: Point, text: &str, max_width: u16, role: R) {
+    pub fn text_cut(&mut self, at: Point, text: &str, max_width: u16, style: impl Into<Style<R>>) {
+        let style = style.into();
         let max_width = max_width.min(self.width.saturating_sub(at.x));
         if text::text_width(text) <= usize::from(max_width) {
-            self.write(at, text, at.x + max_width, role);
+            self.write(at, text, at.x + max_width, style);
         } else if max_width > 0 {
-            let end = self.write(at, text, at.x + max_width - 1, role);
-            self.put(Point::new(end, at.y), Cell::Ellipsis { role });
+            let end = self.write(at, text, at.x + max_width - 1, style);
+            self.put(Point::new(end, at.y), Cell::Ellipsis { style });
         }
     }
 
-    /// Each row as runs of text sharing a role and a background, every row exactly as wide as the canvas and without `\n`.
+    /// Each row as runs of text sharing a role, a background and an emphasis, every row exactly as wide as the canvas and without `\n`.
     pub fn rows(&self, glyphs: GlyphSet) -> impl ExactSizeIterator<Item = Vec<Run<R>>> {
         let width = usize::from(self.width);
         (0..usize::from(self.height)).map(move |y| {
@@ -225,14 +236,14 @@ impl<R: Role> Canvas<R> {
     /// Writes `text` from `at` up to column `end`, excluded, and returns the column after the last character.
     ///
     /// `end` stops at the right edge, so a wide character on the last column is left out rather than drawn without its right half.
-    fn write(&mut self, at: Point, text: &str, end: u16, role: R) -> u16 {
+    fn write(&mut self, at: Point, text: &str, end: u16, style: Style<R>) -> u16 {
         let end = end.min(self.width);
         let mut x = at.x;
         for letter in text::letters(text) {
             if usize::from(x) + usize::from(letter.width) > usize::from(end) {
                 break;
             }
-            self.put(Point::new(x, at.y), Cell::Text { char: letter.char, role });
+            self.put(Point::new(x, at.y), Cell::Text { char: letter.char, style });
             if letter.width == 2 {
                 self.put(Point::new(x + 1, at.y), Cell::WideTail);
             }
@@ -263,9 +274,10 @@ fn runs<R: Role>(cells: &[Cell<R>], grounds: &[Option<R>], glyphs: GlyphSet) -> 
     let mut runs: Vec<Run<R>> = Vec::new();
     for (cell, ground) in cells.iter().zip(grounds) {
         let Some(Styled { char, role, background }) = styled(*cell, *ground, glyphs) else { continue };
+        let emphasis = cell.emphasis();
         match runs.last_mut() {
-            Some(run) if run.role == role && run.background == background => run.text.push(char),
-            _ => runs.push(Run { text: char.to_string(), role, background }),
+            Some(run) if run.role == role && run.background == background && run.emphasis == emphasis => run.text.push(char),
+            _ => runs.push(Run { text: char.to_string(), role, background, emphasis }),
         }
     }
     runs
@@ -276,9 +288,9 @@ fn styled<R: Role>(cell: Cell<R>, ground: Option<R>, glyphs: GlyphSet) -> Option
     let (char, role) = match cell {
         Cell::Empty => (' ', R::default()),
         Cell::WideTail => return None,
-        Cell::Text { char, role } => (char, role),
+        Cell::Text { char, style } => (char, style.role),
         Cell::Line { sides, rounded, role } => (glyphs.line(sides, rounded), role),
-        Cell::Ellipsis { role } => (glyphs.ellipsis(), role),
+        Cell::Ellipsis { style } => (glyphs.ellipsis(), style.role),
         Cell::Mark { mark, role } => (mark.glyph(glyphs), role),
         Cell::Tip { tip, direction, role } => (tip.glyph(direction, glyphs), role),
         Cell::Symbol { symbol, role } => (symbol.glyph(glyphs), role),
@@ -507,8 +519,56 @@ pub(crate) mod tests {
 
         let runs: Vec<Run<Part>> = canvas.rows(GlyphSet::Unicode).flatten().collect();
 
-        let run = |text: &str, role| Run { text: text.to_owned(), role, background: None };
+        let run = |text: &str, role| Run { text: text.to_owned(), role, background: None, emphasis: Emphasis::default() };
         assert_eq!(runs, [run(" ", Part::Plain), run("ab", Part::Label), run("──", Part::Edge), run(" ", Part::Plain)]);
+    }
+
+    fn label(emphasis: Emphasis) -> Style<Part> {
+        Style { role: Part::Label, emphasis }
+    }
+
+    /// Each run as its text and its emphasis.
+    fn emphases(canvas: &Canvas<Part>) -> Vec<(String, Emphasis)> {
+        canvas.rows(GlyphSet::Unicode).flatten().map(|run| (run.text, run.emphasis)).collect()
+    }
+
+    #[test]
+    fn rows_split_where_the_emphasis_changes() {
+        let mut canvas = canvas(6, 1);
+
+        canvas.text(Point::new(0, 0), "a", Part::Label);
+        canvas.text(Point::new(1, 0), "bc", label(Emphasis::BOLD));
+        canvas.text(Point::new(3, 0), "de", label(Emphasis::BOLD | Emphasis::ITALIC));
+        canvas.text(Point::new(5, 0), "f", label(Emphasis::ITALIC));
+
+        assert_eq!(
+            emphases(&canvas),
+            [
+                ("a".to_owned(), Emphasis::default()),
+                ("bc".to_owned(), Emphasis::BOLD),
+                ("de".to_owned(), Emphasis::BOLD | Emphasis::ITALIC),
+                ("f".to_owned(), Emphasis::ITALIC)
+            ]
+        );
+    }
+
+    #[test]
+    fn text_cut_ends_on_an_ellipsis_in_the_text_emphasis() {
+        let mut canvas = canvas(3, 1);
+
+        canvas.text_cut(Point::new(0, 0), "abcd", 3, label(Emphasis::ITALIC));
+
+        assert_eq!(emphases(&canvas), [("ab⋯".to_owned(), Emphasis::ITALIC)]);
+    }
+
+    #[test]
+    fn a_drawing_over_emphasized_text_has_no_emphasis() {
+        let mut canvas = canvas(2, 1);
+        canvas.text(Point::new(0, 0), "ab", label(Emphasis::BOLD));
+
+        canvas.tip(Point::new(1, 0), Direction::Right, Tip::Arrow, Part::Label);
+
+        assert_eq!(emphases(&canvas), [("a".to_owned(), Emphasis::BOLD), ("▸".to_owned(), Emphasis::default())]);
     }
 
     /// Each run as its text, its role and its background, so a test sees which role a cell kept.
@@ -676,7 +736,7 @@ pub(crate) mod tests {
                 canvas.fill_row(0, 0..64, Part::Series(0));
                 canvas.fill_row(1, 0..64, Part::Series(0));
 
-                let whole = || vec![Run { text: "█".repeat(8), role: Part::Series(0), background: None }];
+                let whole = || vec![Run { text: "█".repeat(8), role: Part::Series(0), background: None, emphasis: Emphasis::default() }];
                 prop_assert_eq!(canvas.rows(GlyphSet::Unicode).collect::<Vec<_>>(), [whole(), whole()]);
             }
 
