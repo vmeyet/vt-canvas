@@ -16,7 +16,7 @@ mod tip;
 mod wedge;
 
 pub use block::EIGHTHS;
-pub use canvas::{Canvas, Error, MAX_CELLS, MAX_WIDTH, Run};
+pub use canvas::{Canvas, Error, MAX_CELLS, MAX_URL_LENGTH, MAX_URLS, MAX_WIDTH, Run};
 pub use frame::Corner;
 pub use geometry::{Direction, Point, Rect};
 pub use glyph::GlyphSet;

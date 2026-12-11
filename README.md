@@ -65,14 +65,15 @@ assert_eq!(lines, ["╭───╮    ╭───╮", "│ A ├───▸�
 The line that starts on box `A` merges into its border as `├`.
 
 To add colour, read the rows with `Canvas::rows` instead.
-Each row comes as runs of text that share a role, a background role and an emphasis.
-You map each role to a colour of your palette, and the emphasis to bold, italic, strikethrough and underline.
+Each row comes as runs of text that share a role, a background role, an emphasis and a URL.
+You map each role to a colour of your palette, the emphasis to bold, italic, strikethrough and underline, and the URL to a terminal hyperlink.
 
 ```rust
-# use vt_canvas::{Canvas, Emphasis, GlyphSet, Point, Style};
+# use vt_canvas::{Canvas, Emphasis, GlyphSet, Point, Rect, Style};
 # let mut canvas = Canvas::<u8>::new(4, 1)?;
 canvas.text(Point::new(0, 0), "ab", 1);
 canvas.text(Point::new(2, 0), "cd", Style { role: 1, emphasis: Emphasis::BOLD });
+canvas.link(Rect::new(2, 0, 2, 1), "https://example.com")?;
 for runs in canvas.rows(GlyphSet::Unicode) {
     for run in runs {
         let colour = match run.role {
@@ -80,7 +81,8 @@ for runs in canvas.rows(GlyphSet::Unicode) {
             _ => "default",
         };
         let bold = run.emphasis.is_bold();
-        // Write run.text in `colour`, in bold when `bold`, through your own sanitizer.
+        let url = run.url.as_deref();
+        // Write run.text in `colour`, in bold when `bold`, as a hyperlink to `url` when there is one, through your own sanitizer.
     }
 }
 # Ok::<(), vt_canvas::Error>(())
@@ -98,6 +100,7 @@ for runs in canvas.rows(GlyphSet::Unicode) {
 | Finer than a cell | Bars by eighths of a cell, lines one eighth thick, wedges under a slanted edge, and dots on braille, octant, sextant, quadrant or half-block grids. |
 | Glyph sets | `Unicode`, `Unicode13`, `Unicode3`, `Ascii`: each glyph falls back to the closest one the set holds. |
 | Roles | Each cell keeps a role of your own type, plus a background role where a cell shows two colours. |
+| Links | A URL over an area of cells, read back on its runs for you to write as a terminal hyperlink (OSC 8). |
 
 Run the examples to see more:
 
@@ -110,6 +113,8 @@ Run the examples to see more:
 - A canvas holds at most 1000 columns (`MAX_WIDTH`) and 1000000 cells (`MAX_CELLS`).
   Past that, `Canvas::new` returns `Error::TooLarge`.
 - A path with a diagonal step returns `Error::Diagonal`, and none of it is drawn.
+- A canvas links to at most 1000 distinct URLs (`MAX_URLS`) of at most 2048 bytes each (`MAX_URL_LENGTH`).
+  Past that, `Canvas::link` returns `Error::TooManyUrls` or `Error::UrlTooLong`.
 - Drawing past the edges is clipped: it is never an error or a panic.
 - A cell holds one character.
   Combining marks and other zero-width characters are left out, so a decomposed `é` (`e` then U+0301) draws as `e`.
@@ -124,7 +129,7 @@ Run the examples to see more:
 
 The library is pure: it does no I/O, never prints, never reads the environment and never exits the process.
 It never writes ANSI escapes.
-Your code maps roles to colours, sanitizes text that comes from untrusted input, and writes the terminal.
+Your code maps roles to colours, sanitizes text and URLs that come from untrusted input, and writes the terminal.
 
 ## Used by
 

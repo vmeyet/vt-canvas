@@ -1,7 +1,7 @@
 //! How long a canvas at the cell limit takes to fill and read back: `cargo bench --bench canvas`.
 
 use divan::{Bencher, black_box};
-use vt_canvas::{Canvas, Dots, Error, GlyphSet, LineKind, MAX_CELLS, MAX_WIDTH, Pixel, Point};
+use vt_canvas::{Canvas, Dots, Error, GlyphSet, LineKind, MAX_CELLS, MAX_WIDTH, Pixel, Point, Rect};
 
 const HEIGHT: u16 = (MAX_CELLS / MAX_WIDTH as usize) as u16;
 
@@ -33,6 +33,22 @@ fn lattice_at_the_cell_limit_drawn() -> Result<Canvas<u8>, Error> {
 fn lattice_at_the_cell_limit_read(bencher: Bencher<'_, '_>) {
     bencher
         .with_inputs(lattice)
+        .bench_refs(|canvas| canvas.as_ref().map(|canvas| canvas.rows(GlyphSet::Unicode).map(|runs| runs.len()).sum::<usize>()).ok());
+}
+
+/// The lattice with every other column linked, each to its own URL: a run ends on every cell.
+fn linked_lattice() -> Result<Canvas<u8>, Error> {
+    let mut canvas = lattice()?;
+    for x in (0..MAX_WIDTH).step_by(2) {
+        canvas.link(Rect::new(x, 0, 1, HEIGHT), &format!("https://example.com/{x}"))?;
+    }
+    Ok(canvas)
+}
+
+#[divan::bench]
+fn linked_lattice_at_the_cell_limit_read(bencher: Bencher<'_, '_>) {
+    bencher
+        .with_inputs(linked_lattice)
         .bench_refs(|canvas| canvas.as_ref().map(|canvas| canvas.rows(GlyphSet::Unicode).map(|runs| runs.len()).sum::<usize>()).ok());
 }
 
