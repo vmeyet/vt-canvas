@@ -5,7 +5,7 @@ use unicode_width::UnicodeWidthChar;
 
 use crate::role::Role;
 
-/// How text is set beside its role: bold, italic, both with `|`, or neither by default; the caller maps it as it maps the role.
+/// How text is set beside its role: bold, italic, struck through, underlined, any of them with `|`, or none by default; the caller maps it as it maps the role.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Default)]
 // One bit each, so a text cell stays 8 bytes.
 pub struct Emphasis(u8);
@@ -15,6 +15,10 @@ impl Emphasis {
     pub const BOLD: Self = Self(1);
     /// Set in italic.
     pub const ITALIC: Self = Self(2);
+    /// Struck through.
+    pub const STRIKETHROUGH: Self = Self(4);
+    /// Underlined.
+    pub const UNDERLINE: Self = Self(8);
 
     /// Whether the text is set in bold.
     pub const fn is_bold(self) -> bool {
@@ -24,6 +28,16 @@ impl Emphasis {
     /// Whether the text is set in italic.
     pub const fn is_italic(self) -> bool {
         self.0 & Self::ITALIC.0 != 0
+    }
+
+    /// Whether the text is struck through.
+    pub const fn is_strikethrough(self) -> bool {
+        self.0 & Self::STRIKETHROUGH.0 != 0
+    }
+
+    /// Whether the text is underlined.
+    pub const fn is_underline(self) -> bool {
+        self.0 & Self::UNDERLINE.0 != 0
     }
 }
 
@@ -37,7 +51,12 @@ impl BitOr for Emphasis {
 
 impl fmt::Debug for Emphasis {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("Emphasis").field("bold", &self.is_bold()).field("italic", &self.is_italic()).finish()
+        f.debug_struct("Emphasis")
+            .field("bold", &self.is_bold())
+            .field("italic", &self.is_italic())
+            .field("strikethrough", &self.is_strikethrough())
+            .field("underline", &self.is_underline())
+            .finish()
     }
 }
 
@@ -48,7 +67,7 @@ impl fmt::Debug for Emphasis {
 pub struct Style<R> {
     /// The role the text is drawn in.
     pub role: R,
-    /// Whether the text is bold or italic.
+    /// How the text is set: see [`Emphasis`].
     pub emphasis: Emphasis,
 }
 
@@ -101,24 +120,39 @@ mod tests {
         assert_eq!(chars, "ex");
     }
 
+    /// Bold, italic, struck through, underlined.
+    fn flags(emphasis: Emphasis) -> [bool; 4] {
+        [emphasis.is_bold(), emphasis.is_italic(), emphasis.is_strikethrough(), emphasis.is_underline()]
+    }
+
     #[test]
-    fn emphasis_is_neither_bold_nor_italic_by_default() {
+    fn emphasis_is_none_of_them_by_default() {
         let none = Emphasis::default();
 
-        assert_eq!((none.is_bold(), none.is_italic()), (false, false));
+        assert_eq!(flags(none), [false; 4]);
     }
 
     #[test]
-    fn bold_and_italic_combine_into_both() {
-        let both = Emphasis::BOLD | Emphasis::ITALIC;
-
-        assert_eq!((both.is_bold(), both.is_italic()), (true, true));
-        assert_eq!((Emphasis::ITALIC.is_bold(), Emphasis::BOLD.is_italic()), (false, false));
+    fn each_emphasis_sets_its_own_flag_alone() {
+        assert_eq!(
+            [Emphasis::BOLD, Emphasis::ITALIC, Emphasis::STRIKETHROUGH, Emphasis::UNDERLINE].map(flags),
+            [[true, false, false, false], [false, true, false, false], [false, false, true, false], [false, false, false, true]]
+        );
     }
 
     #[test]
-    fn emphasis_debugs_as_bold_and_italic() {
-        assert_eq!(format!("{:?}", Emphasis::ITALIC), "Emphasis { bold: false, italic: true }");
+    fn emphases_combine_into_all_of_them() {
+        let all = Emphasis::BOLD | Emphasis::ITALIC | Emphasis::STRIKETHROUGH | Emphasis::UNDERLINE;
+
+        assert_eq!(flags(all), [true; 4]);
+    }
+
+    #[test]
+    fn emphasis_debugs_as_its_flags() {
+        assert_eq!(
+            format!("{:?}", Emphasis::ITALIC | Emphasis::UNDERLINE),
+            "Emphasis { bold: false, italic: true, strikethrough: false, underline: true }"
+        );
     }
 
     #[test]
