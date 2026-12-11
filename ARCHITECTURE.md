@@ -101,8 +101,8 @@ A line or a segment only walks the cells on the canvas, so its cost is bounded b
 - Control and zero-width characters are left out, so every row is exactly as wide as the canvas.
 - `text_cut` cuts text to a width, or at the right edge of the canvas.
   When cut, it ends on `⋯` (`~` in ASCII); `…` would be East Asian ambiguous.
-- Text is written in a role, or in a `Style`: a role and an `Emphasis`, bold, italic or both.
-  The caller maps the emphasis as it maps the role, so the canvas writes no escape for it either.
+- Text is written in a role, or in a `Style`: a role and an `Emphasis`: bold, italic, struck through, underlined, or any of them together.
+  The caller maps the emphasis as it maps the role, so the canvas writes no escape for it either, and the glyphs stay the same in every set.
 - The emphasis stays with the text cells and their ellipsis; any other drawing over them has none.
 
 ### Roles

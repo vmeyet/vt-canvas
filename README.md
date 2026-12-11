@@ -66,7 +66,7 @@ The line that starts on box `A` merges into its border as `├`.
 
 To add colour, read the rows with `Canvas::rows` instead.
 Each row comes as runs of text that share a role, a background role and an emphasis.
-You map each role to a colour of your palette, and the emphasis to bold and italic.
+You map each role to a colour of your palette, and the emphasis to bold, italic, strikethrough and underline.
 
 ```rust
 # use vt_canvas::{Canvas, Emphasis, GlyphSet, Point, Style};
@@ -90,7 +90,7 @@ for runs in canvas.rows(GlyphSet::Unicode) {
 
 | Feature | What you get |
 |---|---|
-| Text | Cut at a width with an ellipsis (`⋯`); wide characters take two cells; bold and italic as an `Emphasis`; `text_width` measures text the way the canvas draws it. |
+| Text | Cut at a width with an ellipsis (`⋯`); wide characters take two cells; bold, italic, strikethrough and underline as an `Emphasis`; `text_width` measures text the way the canvas draws it. |
 | Lines and boxes | Horizontal and vertical lines, paths and frames in four kinds: light, heavy, double, dashed. |
 | Junction merging | Where lines cross or meet, the cell gets the right junction: `┼ ╋ ╪ ┤`. |
 | Shapes | 14 node shapes from Mermaid's flowcharts: rectangle, stadium, diamond, hexagon, cylinder… |

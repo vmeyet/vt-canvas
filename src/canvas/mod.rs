@@ -31,7 +31,7 @@ pub struct Run<R> {
     pub role: R,
     /// The role behind the cells' characters, `None` where nothing is: a block a later drawing left as its background.
     pub background: Option<R>,
-    /// Whether the cells' text is bold or italic: none but on text written with an emphasis.
+    /// How the cells' text is set, see [`Emphasis`]: none but on text written with an emphasis.
     pub emphasis: Emphasis,
 }
 
@@ -198,7 +198,7 @@ impl<R: Role> Canvas<R> {
 
     /// Writes `text` on one row from `at`, cut at the right edge; see [`text_width`](crate::text_width) for what it leaves out.
     ///
-    /// `style` is a role, or a [`Style`] when the text is bold or italic.
+    /// `style` is a role, or a [`Style`] when the text has an [`Emphasis`].
     /// A wide character is drawn on its left cell's background: the terminal paints one colour behind both its columns.
     pub fn text(&mut self, at: Point, text: &str, style: impl Into<Style<R>>) {
         self.write(at, text, self.width, style.into());
@@ -550,6 +550,33 @@ pub(crate) mod tests {
                 ("f".to_owned(), Emphasis::ITALIC)
             ]
         );
+    }
+
+    #[test]
+    fn rows_split_where_strikethrough_or_underline_changes() {
+        let mut canvas = canvas(5, 1);
+
+        canvas.text(Point::new(0, 0), "ab", label(Emphasis::STRIKETHROUGH));
+        canvas.text(Point::new(2, 0), "cd", label(Emphasis::STRIKETHROUGH | Emphasis::UNDERLINE));
+        canvas.text(Point::new(4, 0), "e", label(Emphasis::UNDERLINE));
+
+        assert_eq!(
+            emphases(&canvas),
+            [
+                ("ab".to_owned(), Emphasis::STRIKETHROUGH),
+                ("cd".to_owned(), Emphasis::STRIKETHROUGH | Emphasis::UNDERLINE),
+                ("e".to_owned(), Emphasis::UNDERLINE)
+            ]
+        );
+    }
+
+    #[test]
+    fn strikethrough_and_underline_leave_the_glyphs_as_they_are() {
+        let mut canvas = canvas(3, 1);
+
+        canvas.text(Point::new(0, 0), "abc", label(Emphasis::STRIKETHROUGH | Emphasis::UNDERLINE));
+
+        assert_eq!((render(&canvas, GlyphSet::Unicode), render(&canvas, GlyphSet::Ascii)), ("abc".to_owned(), "abc".to_owned()));
     }
 
     #[test]
