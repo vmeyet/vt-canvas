@@ -1,7 +1,12 @@
 mod fine;
 mod lines;
+mod links;
 
 use std::fmt;
+use std::ops::Range;
+use std::sync::Arc;
+
+pub use links::{MAX_URL_LENGTH, MAX_URLS};
 
 use crate::block::{Block, Cover, Stroke};
 use crate::geometry::{Direction, Point};
@@ -15,13 +20,14 @@ use crate::symbol::Symbol;
 use crate::text::{self, Emphasis, Style};
 use crate::tip::Tip;
 use crate::wedge::Wedge;
+use links::Links;
 
 /// Widest canvas [`Canvas::new`] accepts, in columns.
 pub const MAX_WIDTH: u16 = 1_000;
 /// Most cells [`Canvas::new`] accepts, width times height: a narrow canvas can be tall.
 pub const MAX_CELLS: usize = 1_000_000;
 
-/// A stretch of one row whose cells share a role, a background and an emphasis.
+/// A stretch of one row whose cells share a role, a background, an emphasis and a URL.
 #[non_exhaustive]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Run<R> {
@@ -33,6 +39,8 @@ pub struct Run<R> {
     pub background: Option<R>,
     /// How the cells' text is set, see [`Emphasis`]: none but on text written with an emphasis.
     pub emphasis: Emphasis,
+    /// The URL the cells link to, `None` but on an area given to [`Canvas::link`].
+    pub url: Option<Arc<str>>,
 }
 
 /// A drawing the canvas refuses.
@@ -55,6 +63,14 @@ pub enum Error {
         /// Where the step ends.
         to: Point,
     },
+    /// A URL is longer than [`MAX_URL_LENGTH`] bytes.
+    #[non_exhaustive]
+    UrlTooLong {
+        /// Its length, in bytes.
+        length: usize,
+    },
+    /// The canvas already links to [`MAX_URLS`] distinct URLs.
+    TooManyUrls,
 }
 
 impl fmt::Display for Error {
@@ -66,6 +82,8 @@ impl fmt::Display for Error {
             Self::Diagonal { from, to } => {
                 write!(f, "a path's step from ({}, {}) to ({}, {}) is neither horizontal nor vertical", from.x, from.y, to.x, to.y)
             }
+            Self::UrlTooLong { length } => write!(f, "a URL of {length} bytes is over the limit of {MAX_URL_LENGTH}"),
+            Self::TooManyUrls => write!(f, "the canvas is over the limit of {MAX_URLS} distinct URLs"),
         }
     }
 }
@@ -174,6 +192,7 @@ pub struct Canvas<R> {
     cells: Vec<Cell<R>>,
     /// The role behind each cell's glyph.
     grounds: Vec<Option<R>>,
+    links: Links,
 }
 
 impl<R: Role> Canvas<R> {
@@ -183,7 +202,7 @@ impl<R: Role> Canvas<R> {
         if width > MAX_WIDTH || cells > MAX_CELLS {
             return Err(Error::TooLarge { width, height });
         }
-        Ok(Self { width, height, cells: vec![Cell::Empty; cells], grounds: vec![None; cells] })
+        Ok(Self { width, height, cells: vec![Cell::Empty; cells], grounds: vec![None; cells], links: Links::default() })
     }
 
     /// Columns, as given to [`new`](Self::new).
@@ -219,13 +238,10 @@ impl<R: Role> Canvas<R> {
         }
     }
 
-    /// Each row as runs of text sharing a role, a background and an emphasis, every row exactly as wide as the canvas and without `\n`.
+    /// Each row as runs of text sharing a role, a background, an emphasis and a URL, every row exactly as wide as the canvas and without `\n`.
     pub fn rows(&self, glyphs: GlyphSet) -> impl ExactSizeIterator<Item = Vec<Run<R>>> {
         let width = usize::from(self.width);
-        (0..usize::from(self.height)).map(move |y| {
-            let row = y * width..(y + 1) * width;
-            runs(&self.cells[row.clone()], &self.grounds[row], glyphs)
-        })
+        (0..usize::from(self.height)).map(move |y| self.runs(y * width..(y + 1) * width, glyphs))
     }
 
     /// Each row as its text alone, without `\n`: [`rows`](Self::rows) for a caller that draws no colour.
@@ -265,22 +281,31 @@ impl<R: Role> Canvas<R> {
         self.cells[index] = cell;
     }
 
+    /// The runs of the cells in `row`, given as their indexes.
+    fn runs(&self, row: Range<usize>, glyphs: GlyphSet) -> Vec<Run<R>> {
+        let mut runs: Vec<Run<R>> = Vec::new();
+        let mut last_link = None;
+        for index in row {
+            let cell = self.cells[index];
+            let Some(Styled { char, role, background }) = styled(cell, self.grounds[index], glyphs) else { continue };
+            let emphasis = cell.emphasis();
+            let link = self.links.at(index);
+            match runs.last_mut() {
+                Some(run) if run.role == role && run.background == background && run.emphasis == emphasis && last_link == link => {
+                    run.text.push(char);
+                }
+                _ => {
+                    last_link = link;
+                    runs.push(Run { text: char.to_string(), role, background, emphasis, url: link.map(|link| self.links.url(link)) });
+                }
+            }
+        }
+        runs
+    }
+
     fn index(&self, at: Point) -> Option<usize> {
         (at.x < self.width && at.y < self.height).then(|| usize::from(at.y) * usize::from(self.width) + usize::from(at.x))
     }
-}
-
-fn runs<R: Role>(cells: &[Cell<R>], grounds: &[Option<R>], glyphs: GlyphSet) -> Vec<Run<R>> {
-    let mut runs: Vec<Run<R>> = Vec::new();
-    for (cell, ground) in cells.iter().zip(grounds) {
-        let Some(Styled { char, role, background }) = styled(*cell, *ground, glyphs) else { continue };
-        let emphasis = cell.emphasis();
-        match runs.last_mut() {
-            Some(run) if run.role == role && run.background == background && run.emphasis == emphasis => run.text.push(char),
-            _ => runs.push(Run { text: char.to_string(), role, background, emphasis }),
-        }
-    }
-    runs
 }
 
 /// `None` for the right half of a wide character, written with its left half.
@@ -446,12 +471,15 @@ pub(crate) mod tests {
     fn errors_say_what_was_refused() {
         let too_large = Error::TooLarge { width: 2000, height: 1 };
         let diagonal = Error::Diagonal { from: Point::new(0, 0), to: Point::new(2, 3) };
+        let url_too_long = Error::UrlTooLong { length: 3000 };
 
         assert_eq!(
-            [too_large, diagonal].map(|error| error.to_string()),
+            [too_large, diagonal, url_too_long, Error::TooManyUrls].map(|error| error.to_string()),
             [
                 "a 2000x1 canvas is over the limit of 1000 columns or 1000000 cells",
-                "a path's step from (0, 0) to (2, 3) is neither horizontal nor vertical"
+                "a path's step from (0, 0) to (2, 3) is neither horizontal nor vertical",
+                "a URL of 3000 bytes is over the limit of 2048",
+                "the canvas is over the limit of 1000 distinct URLs"
             ]
         );
     }
@@ -519,7 +547,7 @@ pub(crate) mod tests {
 
         let runs: Vec<Run<Part>> = canvas.rows(GlyphSet::Unicode).flatten().collect();
 
-        let run = |text: &str, role| Run { text: text.to_owned(), role, background: None, emphasis: Emphasis::default() };
+        let run = |text: &str, role| Run { text: text.to_owned(), role, background: None, emphasis: Emphasis::default(), url: None };
         assert_eq!(runs, [run(" ", Part::Plain), run("ab", Part::Label), run("──", Part::Edge), run(" ", Part::Plain)]);
     }
 
@@ -763,7 +791,7 @@ pub(crate) mod tests {
                 canvas.fill_row(0, 0..64, Part::Series(0));
                 canvas.fill_row(1, 0..64, Part::Series(0));
 
-                let whole = || vec![Run { text: "█".repeat(8), role: Part::Series(0), background: None, emphasis: Emphasis::default() }];
+                let whole = || vec![Run { text: "█".repeat(8), role: Part::Series(0), background: None, emphasis: Emphasis::default(), url: None }];
                 prop_assert_eq!(canvas.rows(GlyphSet::Unicode).collect::<Vec<_>>(), [whole(), whole()]);
             }
 

@@ -19,11 +19,12 @@ A caller makes a `Canvas<R>`, draws on it, then reads it back in a glyph set.
  draw ─┬─ text, text_cut                      canvas        text: which chars fit, their width
        ├─ horizontal, vertical, path, frame   canvas/lines  line: sides of a cell; frame: Corner
        ├─ shape, tip, symbol                  canvas/lines  shape, tip, symbol
-       └─ fill_column, fill_row, stroke,      canvas/fine   block, wedge, pixel, styled
-          wedge, dot, segment
+       ├─ fill_column, fill_row, stroke,      canvas/fine   block, wedge, pixel, styled
+       │  wedge, dot, segment
+       └─ link                                canvas/links  URLs over areas, their limits
    │
    ▼
- cells: a glyph or the sides of lines, a role, a background role, an emphasis
+ cells: a glyph or the sides of lines, a role, a background role, an emphasis, a link
    │
    ▼
  read ─── rows(GlyphSet), lines(GlyphSet)     canvas        glyph: the character for each cell
@@ -38,6 +39,7 @@ The crate owns:
 
 - The cell grid: each cell holds one glyph, its width, a colour role, the role behind it and, for text, its emphasis.
 - Drawing on it: text, lines and boxes whose crossings merge into the right junction glyph, and node shapes.
+- Links: a URL over an area of cells, handed back on the runs for the caller to write as a terminal hyperlink.
 - Drawing finer than a cell: blocks filling a cell by eighths, lines one eighth thick, wedges under or over a slanted edge, and dots on a grid that cuts each cell in 2 to 8.
 - Glyph sets: which characters a drawing uses, avoiding East Asian ambiguous-width glyphs where Unicode has a choice.
 - Measuring text: `text_width` says how many columns `Canvas::text` gives a string, so a caller sizes a box with the rule the canvas draws with.
@@ -56,6 +58,7 @@ The crate never:
 | `canvas` | `Canvas`, its cells and their backgrounds, `Run`, `Error` and the size limits |
 | `canvas/lines` | Lines, paths, frames, shapes, tips and symbols on the canvas, merged into junctions |
 | `canvas/fine` | Blocks, strokes, wedges and dots on the canvas, and the backgrounds they leave |
+| `canvas/links` | `link`: the URLs over areas of the canvas, kept beside the cells, and their limits |
 | `frame` | `Corner`: the corners of a frame |
 | `role` | `Role`: what the canvas asks of the caller's role type, its ASCII texture |
 | `line` | `LineKind` and the four sides a line leaves a cell through |
@@ -105,6 +108,14 @@ A line or a segment only walks the cells on the canvas, so its cost is bounded b
   The caller maps the emphasis as it maps the role, so the canvas writes no escape for it either, and the glyphs stay the same in every set.
 - The emphasis stays with the text cells and their ellipsis; any other drawing over them has none.
 
+### Links
+
+- `link` links every cell of an area to a URL, cut at the edges like any drawing.
+- A link is not a drawing: it stays under whatever is drawn on its cells, before or after; a later link over a cell replaces it.
+- The URL is handed back as given, so the caller checks it before writing it to a terminal, as it does for text.
+- A canvas links to at most 1000 distinct URLs (`MAX_URLS`) of at most 2048 bytes each (`MAX_URL_LENGTH`).
+  Past that, `link` returns `Error::TooManyUrls` or `Error::UrlTooLong` and links nothing; linking a URL the canvas already has is not counted again.
+
 ### Roles
 
 - A role is the caller's own type: `Canvas<R: Role>`.
@@ -115,10 +126,11 @@ A line or a segment only walks the cells on the canvas, so its cost is bounded b
 
 ### Output
 
-- `rows` yields each row as runs of text sharing a role, a background and an emphasis, without `\n`.
+- `rows` yields each row as runs of text sharing a role, a background, an emphasis and a URL, without `\n`.
 - `lines` yields each row's text alone.
 - A run's `background` is the role behind its characters, `None` where nothing is.
 - A run's `emphasis` is none but on text written with one.
+- A run's `url` is what its cells link to, `None` but on a linked area; two areas linked to one URL side by side read as one run.
 
 ### Cost
 
@@ -131,6 +143,8 @@ Medians at the cell limit, measured on an Apple M5 on 2026-11-26 with `cargo ben
 | A row of text on every row | 3.6 ms | |
 
 With a role of 2 bytes, a cell takes 8 bytes and its background 2, so the canvas holds 10 MB.
+Links are kept beside the cells, made on the first `link`: a canvas without one pays nothing more, one with links 2 bytes a cell.
+Reading back the lattice with every other column linked to its own URL, so that a run ends on every cell, takes 16 ms.
 
 ## Lines: junctions
 
