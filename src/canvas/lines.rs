@@ -218,7 +218,7 @@ mod tests {
     fn arrows_triangles_and_forks_face_the_node_their_edge_goes_into() {
         let canvas = tips_facing_each_way();
 
-        assert_eq!(render(&canvas, GlyphSet::Unicode), "▲▵⬦⬥o┼V╳\n►▹⬦⬥o┼<╳\n▼▿⬦⬥o┼Ʌ╳\n◄◃⬦⬥o┼>╳");
+        assert_eq!(render(&canvas, GlyphSet::Unicode), "▲△⬦⬥o┼V╳\n►▻⬦⬥o┼<╳\n▼▽⬦⬥o┼Ʌ╳\n◄◅⬦⬥o┼>╳");
     }
 
     #[test]
@@ -236,7 +236,7 @@ mod tests {
         canvas.tip(Point::new(1, 0), Direction::Left, Tip::Bar, Part::Edge);
         canvas.tip(Point::new(2, 0), Direction::Left, Tip::Triangle, Part::Edge);
 
-        assert_eq!(render(&canvas, GlyphSet::Unicode), "─┼◃─");
+        assert_eq!(render(&canvas, GlyphSet::Unicode), "─┼◅─");
     }
 
     #[test]
