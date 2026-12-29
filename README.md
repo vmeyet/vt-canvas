@@ -7,13 +7,13 @@ A grid of terminal cells to draw text, lines and boxes on, read back as styled t
 
 ```text
       ┌─────────┐
-      │ Request │◂╌╌╌╌┐
+      │ Request │◄╌╌╌╌┐
       └────┬────┘     ╎
            │          ╎
 ╭─ cache ──┼──────────┼─────────────────╮
-│          ▾          ╎                 │
+│          ▼          ╎                 │
 │     ┌─────────┐ no  ╎    ┌─────────┐  │
-│     │ Cached? ├─────┼───▸│  Fetch  │  │
+│     │ Cached? ├─────┼───►│  Fetch  │  │
 │     └─────────┘     ╎    └────┬────┘  │
 │                     ╎         ╎       │
 │                     ╎         ╎       │
@@ -58,7 +58,7 @@ canvas.frame(Rect::new(9, 0, 5, 3), LineKind::Light, Corner::Rounded, Part::Node
 canvas.text(Point::new(11, 1), "B", Part::Label);
 
 let lines: Vec<String> = canvas.lines(GlyphSet::Unicode).collect();
-assert_eq!(lines, ["╭───╮    ╭───╮", "│ A ├───▸│ B │", "╰───╯    ╰───╯"]);
+assert_eq!(lines, ["╭───╮    ╭───╮", "│ A ├───►│ B │", "╰───╯    ╰───╯"]);
 # Ok::<(), vt_canvas::Error>(())
 ```
 
@@ -123,7 +123,7 @@ Run the examples to see more:
 - Emoji modifier and ZWJ sequences draw one emoji per character, without the joiner.
   `👍🏽` takes 4 columns and `👨‍👩‍👧` takes 6, where a terminal that joins them draws 2, so the rest of the row shifts left.
   Leave modifiers and joiners out of text you draw on a canvas.
-- No glyph of the Unicode sets is East Asian ambiguous, outside box drawing and block elements.
+- Box drawing, block elements and the tips `▲ ▼ △ ▽` are East Asian ambiguous: on a terminal that draws ambiguous characters two columns wide, read the canvas in `GlyphSet::Ascii`.
 
 ## Safety
 

@@ -454,7 +454,7 @@ pub(crate) mod tests {
 
         canvas.tip(Point::new(2, 0), Direction::Left, Tip::Arrow, Part::Edge);
 
-        assert_eq!(render(&canvas, GlyphSet::Unicode), "  ◂ ");
+        assert_eq!(render(&canvas, GlyphSet::Unicode), "  ◄ ");
     }
 
     #[test]
@@ -623,7 +623,7 @@ pub(crate) mod tests {
 
         canvas.tip(Point::new(1, 0), Direction::Right, Tip::Arrow, Part::Label);
 
-        assert_eq!(emphases(&canvas), [("a".to_owned(), Emphasis::BOLD), ("▸".to_owned(), Emphasis::default())]);
+        assert_eq!(emphases(&canvas), [("a".to_owned(), Emphasis::BOLD), ("►".to_owned(), Emphasis::default())]);
     }
 
     /// Each run as its text, its role and its background, so a test sees which role a cell kept.
