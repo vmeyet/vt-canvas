@@ -359,7 +359,7 @@ mod tests {
         canvas.horizontal(1, 0, 3, LineKind::Light, Part::Edge);
         canvas.tip(Point::new(2, 1), Direction::Right, Tip::Arrow, Part::Edge);
 
-        assert_eq!(render(&canvas, GlyphSet::Unicode), "   ╱───╲\n──▸<   >\n   ╲───╱");
+        assert_eq!(render(&canvas, GlyphSet::Unicode), "   ╱───╲\n──►<   >\n   ╲───╱");
     }
 
     #[test]

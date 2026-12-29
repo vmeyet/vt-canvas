@@ -16,7 +16,7 @@ pub enum GlyphSet {
     /// Everything [`Unicode3`](Self::Unicode3) has, and Symbols for Legacy Computing (Unicode 13, U+1FB00…):
     /// sextants, wedges, one-eighth lines and the eighth blocks that fill from the top or the right.
     Unicode13,
-    /// Box drawing (`─ ┼ ╭ ┿ ╬ ╱ ╲`), the small triangles `▴ ▸ ▾ ◂`, block elements (`▁ ▌ ▚ █`) and braille:
+    /// Box drawing (`─ ┼ ╭ ┿ ╬ ╱ ╲`), the arrowheads `▲ ► ▼ ◄`, block elements (`▁ ▌ ▚ █`) and braille:
     /// what nearly every monospace font holds.
     Unicode3,
     /// `- | + = . : ' , ; " / \ ( ) ^ > v < # % * o @ x _`, for terminals and files that only take ASCII.
@@ -254,12 +254,12 @@ mod tests {
         assert_eq!(wide, Vec::<char>::new());
     }
 
-    /// Box drawing and block elements are East Asian ambiguous in Unicode yet drawn one column wide by terminals; they have no replacement.
+    /// Box drawing, block elements and `▲ ▼` are East Asian ambiguous in Unicode yet drawn one column wide by most terminals.
     #[test]
-    fn no_unicode_glyph_outside_box_drawing_and_block_elements_is_east_asian_ambiguous() {
-        let exempt = '\u{2500}'..='\u{259F}';
+    fn no_unicode_glyph_but_box_drawing_block_elements_and_vertical_arrows_is_east_asian_ambiguous() {
+        let exempt = |glyph: char| matches!(glyph, '\u{2500}'..='\u{259F}' | '▲' | '▼');
         let ambiguous: Vec<char> =
-            every_unicode_glyph().into_iter().filter(|glyph| !exempt.contains(glyph) && glyph.width_cjk() != Some(1)).collect();
+            every_unicode_glyph().into_iter().filter(|glyph| !exempt(*glyph) && glyph.width_cjk() != Some(1)).collect();
 
         assert_eq!(ambiguous, Vec::<char>::new());
     }

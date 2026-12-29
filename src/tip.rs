@@ -3,12 +3,12 @@ use crate::glyph::GlyphSet;
 
 /// What an edge draws on one cell at its end, facing the node it goes into: an arrow, a cross, the ends of class and ER relations.
 ///
-/// None of their glyphs is East Asian ambiguous: `○ ◆ ◇ △ ▷ ▶` are, so the set takes the small triangles, the medium
-/// diamonds and the letter `o`.
+/// Only the arrowheads `▲ ▼` are East Asian ambiguous, as box drawing is; a terminal that draws those two columns wide needs [`GlyphSet::Ascii`].
+/// `○ ◆ ◇ △ ▷ ▶` are too, so the set takes `►`, the small hollow triangles, the medium diamonds and the letter `o`.
 #[non_exhaustive]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Tip {
-    /// `▴ ▸ ▾ ◂` pointing at the node, `^ > v <` in ASCII: an arrow head.
+    /// `▲ ► ▼ ◄` pointing at the node, `^ > v <` in ASCII: an arrow head.
     Arrow,
     /// `▵ ▹ ▿ ◃` pointing at the node, `^ > v <` in ASCII: a hollow triangle, as inheritance draws.
     Triangle,
@@ -36,10 +36,10 @@ impl Tip {
     /// A bar is drawn as a line across the edge, merged with it; alone on its cell it is `┼`, `+` in ASCII.
     pub(crate) const fn glyph(self, direction: Direction, glyphs: GlyphSet) -> char {
         match (self, direction) {
-            (Self::Arrow, Direction::Up) => glyphs.pick('▴', '^'),
-            (Self::Arrow, Direction::Right) => glyphs.pick('▸', '>'),
-            (Self::Arrow, Direction::Down) => glyphs.pick('▾', 'v'),
-            (Self::Arrow, Direction::Left) => glyphs.pick('◂', '<'),
+            (Self::Arrow, Direction::Up) => glyphs.pick('▲', '^'),
+            (Self::Arrow, Direction::Right) => glyphs.pick('►', '>'),
+            (Self::Arrow, Direction::Down) => glyphs.pick('▼', 'v'),
+            (Self::Arrow, Direction::Left) => glyphs.pick('◄', '<'),
             (Self::Triangle, Direction::Up) => glyphs.pick('▵', '^'),
             (Self::Triangle, Direction::Right) => glyphs.pick('▹', '>'),
             (Self::Triangle, Direction::Down) => glyphs.pick('▿', 'v'),

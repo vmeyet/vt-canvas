@@ -218,7 +218,7 @@ Like a mark, it stays whole under a line drawn later, so an edge drawn after it 
 
 | Tip | Unicode | ASCII |
 |---|---|---|
-| `Tip::Arrow` | `▸ ◂ ▴ ▾` | `> < ^ v` |
+| `Tip::Arrow` | `► ◄ ▲ ▼` | `> < ^ v` |
 | `Tip::Triangle` | `▹ ◃ ▵ ▿` | `> < ^ v` |
 | `Tip::Diamond` | `⬦` | `o` |
 | `Tip::FilledDiamond` | `⬥` | `#` (not `*`, a multiplicity) |
@@ -229,7 +229,7 @@ Like a mark, it stays whole under a line drawn later, so an edge drawn after it 
 
 `Tip::Bar` takes the kind of the line it crosses: `╋` on a heavy line, `╬` on a double one.
 On a symbol, a mark or a tip, it replaces them, as every tip does.
-`△ ▷ ◇ ◆ ○` would be East Asian ambiguous.
+`△ ▷ ◇ ◆ ○` would be East Asian ambiguous, as `▲ ▼` are.
 
 ## Finer than a cell
 
@@ -327,9 +327,10 @@ The drawing is the same for every set, and each glyph falls back to the closest 
 ### Glyph width
 
 - Every glyph of the Unicode set is one column wide, tested.
-- Outside the box drawing block, none is East Asian ambiguous: arrows are `▴ ▸ ▾ ◂`, not `▲ ▶ ▼ ◀`, and slants are `╱ ╲` from the block, not `◢ ◣`.
-- Box drawing and block elements (U+2500 to U+259F) are ambiguous in Unicode.
-  They have no replacement and terminals draw them one column wide, so the test exempts those two blocks.
+- Box drawing, block elements (U+2500 to U+259F) and the arrows `▲ ▼` are East Asian ambiguous in Unicode.
+  Most terminals draw them one column wide, so the test exempts them.
+  A terminal that draws ambiguous characters two columns wide should read the canvas in `Ascii`.
+- No other glyph is ambiguous: right and left arrows are `► ◄`, not `▶ ◀`, and slants are `╱ ╲` from the block, not `◢ ◣`.
 
 ## Dependencies
 
