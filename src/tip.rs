@@ -3,8 +3,8 @@ use crate::glyph::GlyphSet;
 
 /// What an edge draws on one cell at its end, facing the node it goes into: an arrow, a cross, the ends of class and ER relations.
 ///
-/// Only `▲ ▼ △ ▽ ⊕` are East Asian ambiguous, as box drawing is; a terminal that draws them two columns wide needs [`GlyphSet::Ascii`].
-/// `○ ◆ ◇ ▷ ▶` are too, so the set takes `► ▻`, the medium diamonds and the letter `o`.
+/// Only `▲ ▼ △ ▽ ◇ ◆ ⊕` are East Asian ambiguous, as box drawing is; a terminal that draws them two columns wide needs [`GlyphSet::Ascii`].
+/// `○ ▷ ▶` are too, so the set takes `► ▻` and the letter `o`.
 #[non_exhaustive]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Tip {
@@ -12,9 +12,9 @@ pub enum Tip {
     Arrow,
     /// `△ ▻ ▽ ◅` pointing at the node, `^ > v <` in ASCII: a hollow triangle, as inheritance draws.
     Triangle,
-    /// `⬦`, `o` in ASCII: as aggregation draws.
+    /// `◇`, `o` in ASCII: as aggregation draws.
     Diamond,
-    /// `⬥`, `#` in ASCII, so it is not read as the multiplicity `*`: as composition draws.
+    /// `◆`, `#` in ASCII, so it is not read as the multiplicity `*`: as composition draws.
     FilledDiamond,
     /// `o`: a lollipop's ring, or a crow's foot's zero.
     Ring,
@@ -55,8 +55,8 @@ impl Tip {
             (Self::Triangle, Direction::Right) => glyphs.pick('▻', '>'),
             (Self::Triangle, Direction::Down) => glyphs.pick('▽', 'v'),
             (Self::Triangle, Direction::Left) => glyphs.pick('◅', '<'),
-            (Self::Diamond, _) => glyphs.pick('⬦', 'o'),
-            (Self::FilledDiamond, _) => glyphs.pick('⬥', '#'),
+            (Self::Diamond, _) => glyphs.pick('◇', 'o'),
+            (Self::FilledDiamond, _) => glyphs.pick('◆', '#'),
             (Self::Ring, _) => 'o',
             (Self::CrossedRing, _) => glyphs.pick('⊕', 'o'),
             (Self::Bar, _) => glyphs.pick('┼', '+'),

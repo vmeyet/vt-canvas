@@ -218,7 +218,7 @@ mod tests {
     fn arrows_triangles_and_forks_face_the_node_their_edge_goes_into() {
         let canvas = tips_facing_each_way();
 
-        assert_eq!(render(&canvas, GlyphSet::Unicode), "▲△⬦⬥o⊕┼V╳\n►▻⬦⬥o⊕┼<╳\n▼▽⬦⬥o⊕┼Ʌ╳\n◄◅⬦⬥o⊕┼>╳");
+        assert_eq!(render(&canvas, GlyphSet::Unicode), "▲△◇◆o⊕┼V╳\n►▻◇◆o⊕┼<╳\n▼▽◇◆o⊕┼Ʌ╳\n◄◅◇◆o⊕┼>╳");
     }
 
     #[test]
@@ -324,7 +324,7 @@ mod tests {
 
         line(&mut canvas, (0, 0), (0, 2), LineKind::Light);
 
-        assert_eq!(render(&canvas, GlyphSet::Unicode), "⬤ ◉\n│  \n│⬥ ");
+        assert_eq!(render(&canvas, GlyphSet::Unicode), "⬤ ◉\n│  \n│◆ ");
         assert_eq!(render(&canvas, GlyphSet::Ascii), "* @\n|  \n|? ");
     }
 
