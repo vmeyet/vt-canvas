@@ -5,6 +5,6 @@ pub enum Corner {
     /// `┌ ┐ └ ┘`
     #[default]
     Square,
-    /// `╭ ╮ ╰ ╯`, square when the frame is not light or dashed, as Unicode has no other arc.
+    /// `╭ ╮ ╰ ╯`, square when the frame is not light, dashed or dotted, as Unicode has no other arc.
     Rounded,
 }
