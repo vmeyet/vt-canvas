@@ -96,7 +96,7 @@ for runs in canvas.rows(GlyphSet::Unicode) {
 | Lines and boxes | Horizontal and vertical lines, paths and frames in four kinds: light, heavy, double, dashed. |
 | Junction merging | Where lines cross or meet, the cell gets the right junction: `┼ ╋ ╪ ┤`. |
 | Shapes | 14 node shapes from Mermaid's flowcharts: rectangle, stadium, diamond, hexagon, cylinder… |
-| Tips and symbols | Arrows, triangles, diamonds and crow's foot parts at an edge's end; nodes on one cell; scales as `●●●○○`; counts as `×4`. |
+| Tips and symbols | Arrows, triangles, diamonds and crow's foot parts at an edge's end; nodes on one cell; scales as `●●●◐○`; counts as `×4`. |
 | Finer than a cell | Bars by eighths of a cell, lines one eighth thick, wedges under a slanted edge, and dots on braille, octant, sextant, quadrant or half-block grids. |
 | Glyph sets | `Unicode`, `Unicode13`, `Unicode3`, `Ascii`: each glyph falls back to the closest one the set holds. |
 | Roles | Each cell keeps a role of your own type, plus a background role where a cell shows two colours. |
@@ -123,7 +123,7 @@ Run the examples to see more:
 - Emoji modifier and ZWJ sequences draw one emoji per character, without the joiner.
   `👍🏽` takes 4 columns and `👨‍👩‍👧` takes 6, where a terminal that joins them draws 2, so the rest of the row shifts left.
   Leave modifiers and joiners out of text you draw on a canvas.
-- Box drawing, block elements, the tips `▲ ▼ △ ▽ ⊕` and the symbols `● ○ ×` are East Asian ambiguous: on a terminal that draws ambiguous characters two columns wide, read the canvas in `GlyphSet::Ascii`.
+- Box drawing, block elements, the tips `▲ ▼ △ ▽ ⊕` and the symbols `● ◐ ○ ×` are East Asian ambiguous: on a terminal that draws ambiguous characters two columns wide, read the canvas in `GlyphSet::Ascii`.
 
 ## Safety
 

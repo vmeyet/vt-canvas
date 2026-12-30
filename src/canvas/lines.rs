@@ -294,14 +294,14 @@ mod tests {
     }
 
     #[test]
-    fn small_dots_and_rings_side_by_side_read_as_a_scale() {
+    fn small_dots_half_dots_and_rings_side_by_side_read_as_a_scale() {
         let mut canvas = canvas(5, 1);
-        for (x, symbol) in (0..).zip([Symbol::SmallDot, Symbol::SmallDot, Symbol::SmallDot, Symbol::SmallRing, Symbol::SmallRing]) {
+        for (x, symbol) in (0..).zip([Symbol::SmallDot, Symbol::SmallDot, Symbol::SmallDot, Symbol::SmallHalfDot, Symbol::SmallRing]) {
             canvas.symbol(Point::new(x, 0), symbol, Part::Node);
         }
 
-        assert_eq!(render(&canvas, GlyphSet::Unicode), "●●●○○");
-        assert_eq!(render(&canvas, GlyphSet::Ascii), "***..");
+        assert_eq!(render(&canvas, GlyphSet::Unicode), "●●●◐○");
+        assert_eq!(render(&canvas, GlyphSet::Ascii), "***o.");
     }
 
     #[test]

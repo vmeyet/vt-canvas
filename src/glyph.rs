@@ -254,10 +254,10 @@ mod tests {
         assert_eq!(wide, Vec::<char>::new());
     }
 
-    /// Box drawing, block elements and `▲ ▼ △ ▽ ⊕ ● ○ ×` are East Asian ambiguous in Unicode yet drawn one column wide by most terminals.
+    /// Box drawing, block elements and `▲ ▼ △ ▽ ⊕ ● ◐ ○ ×` are East Asian ambiguous in Unicode yet drawn one column wide by most terminals.
     #[test]
     fn no_unicode_glyph_but_box_drawing_block_elements_and_the_listed_tips_and_symbols_is_east_asian_ambiguous() {
-        let exempt = |glyph: char| matches!(glyph, '\u{2500}'..='\u{259F}' | '▲' | '▼' | '△' | '▽' | '⊕' | '●' | '○' | '×');
+        let exempt = |glyph: char| matches!(glyph, '\u{2500}'..='\u{259F}' | '▲' | '▼' | '△' | '▽' | '⊕' | '●' | '◐' | '○' | '×');
         let ambiguous: Vec<char> =
             every_unicode_glyph().into_iter().filter(|glyph| !exempt(*glyph) && glyph.width_cjk() != Some(1)).collect();
 

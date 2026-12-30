@@ -41,7 +41,7 @@ The crate owns:
 - Drawing on it: text, lines and boxes whose crossings merge into the right junction glyph, and node shapes.
 - Links: a URL over an area of cells, handed back on the runs for the caller to write as a terminal hyperlink.
 - Drawing finer than a cell: blocks filling a cell by eighths, lines one eighth thick, wedges under or over a slanted edge, and dots on a grid that cuts each cell in 2 to 8.
-- Glyph sets: which characters a drawing uses, avoiding East Asian ambiguous-width glyphs except lines, blocks, the tips `▲ ▼ △ ▽ ⊕` and the symbols `● ○ ×`.
+- Glyph sets: which characters a drawing uses, avoiding East Asian ambiguous-width glyphs except lines, blocks, the tips `▲ ▼ △ ▽ ⊕` and the symbols `● ◐ ○ ×`.
 - Measuring text: `text_width` says how many columns `Canvas::text` gives a string, so a caller sizes a box with the rule the canvas draws with.
 
 The crate never:
@@ -209,12 +209,13 @@ Like a mark, it stays whole under a line drawn later.
 | `Symbol::RingedDot` | `◉` | `@` |
 | `Symbol::FilledDiamond` | `⬥` | `?` |
 | `Symbol::SmallDot` | `●` | `*` |
+| `Symbol::SmallHalfDot` | `◐` | `o` (not `+`, a junction) |
 | `Symbol::SmallRing` | `○` | `.` |
 | `Symbol::Times` | `×` | `x` |
 
-Small dots and rings stand side by side without a space, as in `●●●○○` (`***..`): `⬤` is wider than its cell in many fonts.
+Small dots, half dots and rings stand side by side without a space, as in `●●●◐○` (`***o.`): `⬤` is wider than its cell in many fonts.
 A count is `Symbol::Times`, then its number as text in the same role: `×4` (`x4`), as text is written the same in every glyph set.
-`● ○ ×` are East Asian ambiguous; `◆` would be too.
+`● ◐ ○ ×` are East Asian ambiguous; `◆` would be too.
 
 ### Tips
 
@@ -333,7 +334,7 @@ The drawing is the same for every set, and each glyph falls back to the closest 
 ### Glyph width
 
 - Every glyph of the Unicode set is one column wide, tested.
-- Box drawing, block elements (U+2500 to U+259F), the tips `▲ ▼ △ ▽ ⊕` and the symbols `● ○ ×` are East Asian ambiguous in Unicode.
+- Box drawing, block elements (U+2500 to U+259F), the tips `▲ ▼ △ ▽ ⊕` and the symbols `● ◐ ○ ×` are East Asian ambiguous in Unicode.
   Most terminals draw them one column wide, so the test exempts them.
   A terminal that draws ambiguous characters two columns wide should read the canvas in `Ascii`.
 - No other glyph is ambiguous: right and left tips are `► ◄ ▻ ◅`, not `▶ ◀ ▷ ◁`, and slants are `╱ ╲` from the block, not `◢ ◣`.
