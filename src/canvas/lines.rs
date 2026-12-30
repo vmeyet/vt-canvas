@@ -54,7 +54,7 @@ impl<R: Role> Canvas<R> {
         }
     }
 
-    /// Draws `symbol` on one cell: a node too small for an outline.
+    /// Draws `symbol` on one cell: a node too small for an outline, a step of a scale, or the sign of a count.
     ///
     /// Like a shape's mark, a line drawn onto it later leaves it whole, so an edge starting on it keeps it.
     pub fn symbol(&mut self, at: Point, symbol: Symbol, role: R) {
@@ -291,6 +291,28 @@ mod tests {
         line(&mut canvas, (2, 0), (2, 3), LineKind::Light);
 
         assert_eq!(styles(&canvas, GlyphSet::Unicode)[1], "[┌─ Node on None][┼ Edge on None][─┐ Node on None]");
+    }
+
+    #[test]
+    fn small_dots_and_rings_side_by_side_read_as_a_scale() {
+        let mut canvas = canvas(5, 1);
+        for (x, symbol) in (0..).zip([Symbol::SmallDot, Symbol::SmallDot, Symbol::SmallDot, Symbol::SmallRing, Symbol::SmallRing]) {
+            canvas.symbol(Point::new(x, 0), symbol, Part::Node);
+        }
+
+        assert_eq!(render(&canvas, GlyphSet::Unicode), "●●●○○");
+        assert_eq!(render(&canvas, GlyphSet::Ascii), "***..");
+    }
+
+    #[test]
+    fn a_count_written_on_a_line_in_its_role_reads_back_as_one_run_with_it() {
+        let mut canvas = canvas(7, 1);
+        line(&mut canvas, (0, 0), (6, 0), LineKind::Light);
+        canvas.symbol(Point::new(2, 0), Symbol::Times, Part::Edge);
+        canvas.text(Point::new(3, 0), "12", Part::Edge);
+
+        assert_eq!(styles(&canvas, GlyphSet::Unicode), ["[──×12── Edge on None]"]);
+        assert_eq!(styles(&canvas, GlyphSet::Ascii), ["[--x12-- Edge on None]"]);
     }
 
     #[test]
