@@ -380,6 +380,17 @@ mod tests {
     }
 
     #[test]
+    fn a_dotted_line_joins_an_axis_as_a_light_one() {
+        let mut canvas = canvas(5, 3);
+
+        line(&mut canvas, (0, 2), (4, 2), LineKind::Light);
+        line(&mut canvas, (2, 0), (2, 2), LineKind::Dotted);
+
+        assert_eq!(render(&canvas, GlyphSet::Unicode), "  ┊  \n  ┊  \n──┴──");
+        assert_eq!(render(&canvas, GlyphSet::Ascii), "  '  \n  '  \n--+--");
+    }
+
+    #[test]
     fn a_line_ending_on_a_frame_joins_it() {
         let mut canvas = canvas(5, 5);
         canvas.frame(Rect::new(0, 2, 5, 3), LineKind::Light, Corner::Square, Part::Node);
@@ -413,13 +424,13 @@ mod tests {
 
     #[test]
     fn frames_draw_each_line_kind_and_corner() {
-        let mut canvas = canvas(17, 3);
-        let kinds = [LineKind::Light, LineKind::Heavy, LineKind::Double, LineKind::Dashed];
+        let mut canvas = canvas(21, 3);
+        let kinds = [LineKind::Light, LineKind::Heavy, LineKind::Double, LineKind::Dashed, LineKind::Dotted];
 
         for (x, kind) in (0..).step_by(4).zip(kinds) {
             canvas.frame(Rect::new(x, 0, 4, 3), kind, Corner::Rounded, Part::Node);
         }
-        canvas.frame(Rect::new(16, 0, 1, 3), LineKind::Light, Corner::Square, Part::Node);
+        canvas.frame(Rect::new(20, 0, 1, 3), LineKind::Light, Corner::Square, Part::Node);
 
         insta::assert_snapshot!(render(&canvas, GlyphSet::Unicode));
     }

@@ -68,22 +68,25 @@ fn unicode_line(sides: Sides, rounded: bool) -> char {
     if let Some(dash) = dash(sides) {
         return dash;
     }
-    let sides = straighten(undashed(sides));
+    let sides = straighten(unbroken(sides));
     if rounded && let Some(arc) = arc(sides) {
         return arc;
     }
     if sides.any(LineKind::Double) { SINGLE_DOUBLE[index(double_per_axis(sides))] } else { LIGHT_HEAVY[index(sides)] }
 }
 
+/// `'` is half of the `:` of a dashed line, and dots a line on either axis.
+///
 /// A rounded corner is `.` at the top and `'` at the bottom, so a rounded box differs from a square one.
 fn ascii_line(sides: Sides, rounded: bool) -> char {
-    if rounded && let Some(arc) = arc(undashed(sides)) {
+    if rounded && let Some(arc) = arc(unbroken(sides)) {
         return if matches!(arc, '╭' | '╮') { '.' } else { '\'' };
     }
     match (sides.has_horizontal(), sides.has_vertical()) {
         (false, false) => ' ',
         (true, true) => '+',
         (true, false) if sides.all(LineKind::Dashed) => '.',
+        (true, false) | (false, true) if sides.all(LineKind::Dotted) => '\'',
         (true, false) if sides.any(LineKind::Heavy) || sides.any(LineKind::Double) => '=',
         (true, false) => '-',
         (false, true) if sides.all(LineKind::Dashed) => ':',
@@ -91,18 +94,20 @@ fn ascii_line(sides: Sides, rounded: bool) -> char {
     }
 }
 
-fn undashed(sides: Sides) -> Sides {
-    sides.map(|_, kind| if kind == LineKind::Dashed { LineKind::Light } else { kind })
+fn unbroken(sides: Sides) -> Sides {
+    sides.map(|_, kind| if matches!(kind, LineKind::Dashed | LineKind::Dotted) { LineKind::Light } else { kind })
 }
 
-/// Unicode has no dashed junction, so only a straight run of dashed sides stays dashed.
+/// Unicode has no dashed or dotted junction, so only a straight run in one of these kinds stays in it.
 fn dash(sides: Sides) -> Option<char> {
-    if !sides.all(LineKind::Dashed) {
-        return None;
-    }
+    let [horizontal, vertical] = match sides.drawn().next()?.1 {
+        LineKind::Dashed if sides.all(LineKind::Dashed) => ['╌', '╎'],
+        LineKind::Dotted if sides.all(LineKind::Dotted) => ['┈', '┊'],
+        _ => return None,
+    };
     match (sides.has_horizontal(), sides.has_vertical()) {
-        (true, false) => Some('╌'),
-        (false, true) => Some('╎'),
+        (true, false) => Some(horizontal),
+        (false, true) => Some(vertical),
         _ => None,
     }
 }
@@ -141,7 +146,7 @@ fn index(sides: Sides) -> usize {
     Direction::ALL.into_iter().fold(0, |index, side| {
         let weight = match sides.get(side) {
             None => 0,
-            Some(LineKind::Light | LineKind::Dashed) => 1,
+            Some(LineKind::Light | LineKind::Dashed | LineKind::Dotted) => 1,
             Some(LineKind::Heavy | LineKind::Double) => 2,
         };
         index * 3 + weight
@@ -194,6 +199,7 @@ mod tests {
             Some(LineKind::Heavy) => 'h',
             Some(LineKind::Double) => 'd',
             Some(LineKind::Dashed) => '-',
+            Some(LineKind::Dotted) => ':',
         }
     }
 

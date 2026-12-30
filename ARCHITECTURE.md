@@ -156,8 +156,8 @@ The glyph is chosen when the rows are read.
 Applied in order:
 
 1. A side drawn twice takes the kind drawn last.
-2. Dashed stays dashed only on a straight run of dashed sides (`╌ ╎`).
-   Unicode has no dashed junction, so anywhere else dashed counts as light.
+2. Dashed stays dashed only on a straight run of dashed sides (`╌ ╎`), and dotted likewise (`┈ ┊`).
+   Unicode has no dashed or dotted junction, so anywhere else both count as light.
 3. A side alone continues through its cell: a line end fills the cell (`─`, never the half `╴`).
 4. A rounded corner is an arc (`╭`) only when its two sides are light.
    A heavy or double corner stays square, and a corner a line joins becomes a junction.
@@ -326,8 +326,8 @@ The drawing is the same for every set, and each glyph falls back to the closest 
 - A filled cell is `# % * o @ x` for textures 0 to 5, then again from `#`, so roles differ without colour.
 - A cell holding a block under half on a background shows the background's character, the one filling more of it.
 - Any junction is `+`.
-- A horizontal run is `-`, `=` when heavy or double, `.` when dashed.
-- A vertical run is `|`, `:` when dashed.
+- A horizontal run is `-`, `=` when heavy or double, `.` when dashed, `'` when dotted.
+- A vertical run is `|`, `:` when dashed, `'` when dotted: half of the `:`.
 - A rounded corner is `.` at the top and `'` at the bottom, so a rounded box still differs from a square one.
 - Slants are `/ \`; brackets and points are the same as in Unicode.
 

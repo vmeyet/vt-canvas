@@ -93,7 +93,7 @@ for runs in canvas.rows(GlyphSet::Unicode) {
 | Feature | What you get |
 |---|---|
 | Text | Cut at a width with an ellipsis (`⋯`); wide characters take two cells; bold, italic, strikethrough and underline as an `Emphasis`; `text_width` measures text the way the canvas draws it. |
-| Lines and boxes | Horizontal and vertical lines, paths and frames in four kinds: light, heavy, double, dashed. |
+| Lines and boxes | Horizontal and vertical lines, paths and frames in five kinds: light, heavy, double, dashed, dotted. |
 | Junction merging | Where lines cross or meet, the cell gets the right junction: `┼ ╋ ╪ ┤`. |
 | Shapes | 14 node shapes from Mermaid's flowcharts: rectangle, stadium, diamond, hexagon, cylinder… |
 | Tips and symbols | Arrows, triangles, diamonds and crow's foot parts at an edge's end; nodes on one cell; scales as `●●●◐○`; counts as `×4`. |

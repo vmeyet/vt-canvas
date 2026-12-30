@@ -123,7 +123,7 @@ fn dots(byte: u8) -> Dots {
 }
 
 fn line_kind(byte: u8) -> LineKind {
-    [LineKind::Light, LineKind::Heavy, LineKind::Double, LineKind::Dashed][usize::from(byte) % 4]
+    [LineKind::Light, LineKind::Heavy, LineKind::Double, LineKind::Dashed, LineKind::Dotted][usize::from(byte) % 5]
 }
 
 fn direction(byte: u8) -> Direction {

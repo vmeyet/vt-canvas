@@ -2,6 +2,6 @@
 source: src/canvas/lines.rs
 expression: "render(&canvas, GlyphSet::Unicode)"
 ---
-╭──╮┏━━┓╔══╗╭╌╌╮│
-│  │┃  ┃║  ║╎  ╎│
-╰──╯┗━━┛╚══╝╰╌╌╯│
+╭──╮┏━━┓╔══╗╭╌╌╮╭┈┈╮│
+│  │┃  ┃║  ║╎  ╎┊  ┊│
+╰──╯┗━━┛╚══╝╰╌╌╯╰┈┈╯│

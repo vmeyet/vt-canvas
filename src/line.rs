@@ -12,11 +12,13 @@ pub enum LineKind {
     Double,
     /// `╌ ╎`, light where it meets another line.
     Dashed,
+    /// `┈ ┊`, fainter than dashed; light where it meets another line.
+    Dotted,
 }
 
 impl LineKind {
     #[cfg(test)]
-    pub(crate) const ALL: &[Self] = &[Self::Light, Self::Heavy, Self::Double, Self::Dashed];
+    pub(crate) const ALL: &[Self] = &[Self::Light, Self::Heavy, Self::Double, Self::Dashed, Self::Dotted];
 }
 
 /// Which sides of a cell a line leaves through, and in which kind.
