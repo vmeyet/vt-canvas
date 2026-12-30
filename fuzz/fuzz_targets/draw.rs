@@ -109,7 +109,8 @@ fn fine(value: u32) -> u32 {
 }
 
 fn tip_kind(byte: u8) -> Tip {
-    [Tip::Arrow, Tip::Triangle, Tip::Diamond, Tip::FilledDiamond, Tip::Ring, Tip::Bar, Tip::Fork, Tip::Cross][usize::from(byte) % 8]
+    [Tip::Arrow, Tip::Triangle, Tip::Diamond, Tip::FilledDiamond, Tip::Ring, Tip::CrossedRing, Tip::Bar, Tip::Fork, Tip::Cross]
+        [usize::from(byte) % 9]
 }
 
 fn symbol_kind(byte: u8) -> Symbol {

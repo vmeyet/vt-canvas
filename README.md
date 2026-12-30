@@ -123,7 +123,7 @@ Run the examples to see more:
 - Emoji modifier and ZWJ sequences draw one emoji per character, without the joiner.
   `👍🏽` takes 4 columns and `👨‍👩‍👧` takes 6, where a terminal that joins them draws 2, so the rest of the row shifts left.
   Leave modifiers and joiners out of text you draw on a canvas.
-- Box drawing, block elements and the tips `▲ ▼ △ ▽` are East Asian ambiguous: on a terminal that draws ambiguous characters two columns wide, read the canvas in `GlyphSet::Ascii`.
+- Box drawing, block elements and the tips `▲ ▼ △ ▽ ⊕` are East Asian ambiguous: on a terminal that draws ambiguous characters two columns wide, read the canvas in `GlyphSet::Ascii`.
 
 ## Safety
 

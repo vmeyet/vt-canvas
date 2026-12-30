@@ -205,7 +205,7 @@ mod tests {
 
     /// Each tip in each direction, one row per direction: `Tip::ALL` across, with a bar on a line of its own.
     fn tips_facing_each_way() -> Canvas<Part> {
-        let mut canvas = canvas(8, 4);
+        let mut canvas = canvas(9, 4);
         for (y, direction) in (0..).zip(Direction::ALL) {
             for (x, &tip) in (0..).zip(Tip::ALL) {
                 canvas.tip(Point::new(x, y), direction, tip, Part::Edge);
@@ -218,14 +218,14 @@ mod tests {
     fn arrows_triangles_and_forks_face_the_node_their_edge_goes_into() {
         let canvas = tips_facing_each_way();
 
-        assert_eq!(render(&canvas, GlyphSet::Unicode), "▲△⬦⬥o┼V╳\n►▻⬦⬥o┼<╳\n▼▽⬦⬥o┼Ʌ╳\n◄◅⬦⬥o┼>╳");
+        assert_eq!(render(&canvas, GlyphSet::Unicode), "▲△⬦⬥o⊕┼V╳\n►▻⬦⬥o⊕┼<╳\n▼▽⬦⬥o⊕┼Ʌ╳\n◄◅⬦⬥o⊕┼>╳");
     }
 
     #[test]
     fn tips_in_ascii_keep_their_direction() {
         let canvas = tips_facing_each_way();
 
-        assert_eq!(render(&canvas, GlyphSet::Ascii), "^^o#o+vx\n>>o#o+<x\nvvo#o+^x\n<<o#o+>x");
+        assert_eq!(render(&canvas, GlyphSet::Ascii), "^^o#oo+vx\n>>o#oo+<x\nvvo#oo+^x\n<<o#oo+>x");
     }
 
     #[test]
