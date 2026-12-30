@@ -2,16 +2,15 @@ use crate::glyph::GlyphSet;
 
 /// A figure on one cell: a node too small for an outline, a step of a scale, or the sign of a count.
 ///
-/// Only `● ◐ ○ ×` are East Asian ambiguous, as box drawing is; a terminal that draws them two columns wide needs [`GlyphSet::Ascii`].
-/// `◆` is too, so the set takes the medium diamond.
+/// Only `◆ ● ◐ ○ ×` are East Asian ambiguous, as box drawing is; a terminal that draws them two columns wide needs [`GlyphSet::Ascii`].
 #[non_exhaustive]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Symbol {
-    /// `⬤`, `*` in ASCII: wider than its cell in many fonts, so it needs a space beside it.
+    /// `⬤`, `*` in ASCII: wider than a cell in browsers and in many terminal fonts, so prefer [`SmallDot`](Self::SmallDot).
     Dot,
     /// `◉`, `@` in ASCII: a dot inside a ring.
     RingedDot,
-    /// `⬥`, `?` in ASCII.
+    /// `◆`, `?` in ASCII.
     FilledDiamond,
     /// `●`, `*` in ASCII: a dot within its cell, a step reached on a scale such as `●●●○○`.
     SmallDot,
@@ -32,7 +31,7 @@ impl Symbol {
         match self {
             Self::Dot => glyphs.pick('⬤', '*'),
             Self::RingedDot => glyphs.pick('◉', '@'),
-            Self::FilledDiamond => glyphs.pick('⬥', '?'),
+            Self::FilledDiamond => glyphs.pick('◆', '?'),
             Self::SmallDot => glyphs.pick('●', '*'),
             Self::SmallHalfDot => glyphs.pick('◐', 'o'),
             Self::SmallRing => glyphs.pick('○', '.'),
