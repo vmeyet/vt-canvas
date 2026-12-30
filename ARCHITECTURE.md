@@ -41,7 +41,7 @@ The crate owns:
 - Drawing on it: text, lines and boxes whose crossings merge into the right junction glyph, and node shapes.
 - Links: a URL over an area of cells, handed back on the runs for the caller to write as a terminal hyperlink.
 - Drawing finer than a cell: blocks filling a cell by eighths, lines one eighth thick, wedges under or over a slanted edge, and dots on a grid that cuts each cell in 2 to 8.
-- Glyph sets: which characters a drawing uses, avoiding East Asian ambiguous-width glyphs except lines, blocks and the tips `▲ ▼ △ ▽ ⊕`.
+- Glyph sets: which characters a drawing uses, avoiding East Asian ambiguous-width glyphs except lines, blocks, the tips `▲ ▼ △ ▽ ⊕` and the symbols `● ○`.
 - Measuring text: `text_width` says how many columns `Canvas::text` gives a string, so a caller sizes a box with the rule the canvas draws with.
 
 The crate never:
@@ -67,7 +67,7 @@ The crate never:
 | `pixel` | `Dots`, `Pixel`: the dots of a cell and their glyph, the two halves of a half-block cell, the dots of a straight line |
 | `wedge` | `Wedge`, `Fill`: a cell filled under or over a slanted edge, and its glyph |
 | `shape` | `Shape`, `Inset`: each shape's outline in one place, which border cells are slants or brackets instead of lines, and their glyphs |
-| `symbol` | `Symbol`: a node on one cell, and its glyph |
+| `symbol` | `Symbol`: a node or a step of a scale on one cell, and its glyph |
 | `tip` | `Tip`: what an edge draws where it meets a node, and its glyph |
 | `styled` | A cell as it is read back: its character, its role and the role behind it; what `canvas` asks of `block`, `pixel` and `wedge` |
 | `text` | Which characters a cell can hold and how wide they are; `Style` and `Emphasis`, what text is written with |
@@ -200,7 +200,7 @@ It is a light frame with some cells replaced by *marks*: slants `╱ ╲` and br
 
 ### Symbols
 
-`Canvas::symbol` draws a node too small for an outline on one cell.
+`Canvas::symbol` draws a node too small for an outline, or a step of a scale, on one cell.
 Like a mark, it stays whole under a line drawn later.
 
 | Symbol | Unicode | ASCII |
@@ -208,8 +208,11 @@ Like a mark, it stays whole under a line drawn later.
 | `Symbol::Dot` | `⬤` | `*` |
 | `Symbol::RingedDot` | `◉` | `@` |
 | `Symbol::FilledDiamond` | `⬥` | `?` |
+| `Symbol::SmallDot` | `●` | `*` |
+| `Symbol::SmallRing` | `○` | `.` |
 
-`●` and `◆` would be East Asian ambiguous.
+Small dots and rings stand side by side without a space, as in `●●●○○` (`***..`): `⬤` is wider than its cell in many fonts.
+`● ○` are East Asian ambiguous; `◆` would be too.
 
 ### Tips
 
@@ -328,7 +331,7 @@ The drawing is the same for every set, and each glyph falls back to the closest 
 ### Glyph width
 
 - Every glyph of the Unicode set is one column wide, tested.
-- Box drawing, block elements (U+2500 to U+259F) and the tips `▲ ▼ △ ▽ ⊕` are East Asian ambiguous in Unicode.
+- Box drawing, block elements (U+2500 to U+259F), the tips `▲ ▼ △ ▽ ⊕` and the symbols `● ○` are East Asian ambiguous in Unicode.
   Most terminals draw them one column wide, so the test exempts them.
   A terminal that draws ambiguous characters two columns wide should read the canvas in `Ascii`.
 - No other glyph is ambiguous: right and left tips are `► ◄ ▻ ◅`, not `▶ ◀ ▷ ◁`, and slants are `╱ ╲` from the block, not `◢ ◣`.
