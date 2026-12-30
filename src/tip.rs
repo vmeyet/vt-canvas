@@ -3,7 +3,7 @@ use crate::glyph::GlyphSet;
 
 /// What an edge draws on one cell at its end, facing the node it goes into: an arrow, a cross, the ends of class and ER relations.
 ///
-/// Only `▲ ▼ △ ▽` are East Asian ambiguous, as box drawing is; a terminal that draws them two columns wide needs [`GlyphSet::Ascii`].
+/// Only `▲ ▼ △ ▽ ⊕` are East Asian ambiguous, as box drawing is; a terminal that draws them two columns wide needs [`GlyphSet::Ascii`].
 /// `○ ◆ ◇ ▷ ▶` are too, so the set takes `► ▻`, the medium diamonds and the letter `o`.
 #[non_exhaustive]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -18,6 +18,8 @@ pub enum Tip {
     FilledDiamond,
     /// `o`: a lollipop's ring, or a crow's foot's zero.
     Ring,
+    /// `⊕`, `o` in ASCII, as `+` would read as a corner: SysML's containment.
+    CrossedRing,
     /// A line across the edge, merged with it into `┼`, `+` in ASCII: a crow's foot's one.
     Bar,
     /// `< > Ʌ V` opening onto the node, `< > ^ v` in ASCII: a crow's foot's many.
@@ -28,8 +30,17 @@ pub enum Tip {
 
 impl Tip {
     #[cfg(test)]
-    pub(crate) const ALL: &[Self] =
-        &[Self::Arrow, Self::Triangle, Self::Diamond, Self::FilledDiamond, Self::Ring, Self::Bar, Self::Fork, Self::Cross];
+    pub(crate) const ALL: &[Self] = &[
+        Self::Arrow,
+        Self::Triangle,
+        Self::Diamond,
+        Self::FilledDiamond,
+        Self::Ring,
+        Self::CrossedRing,
+        Self::Bar,
+        Self::Fork,
+        Self::Cross,
+    ];
 
     /// The tip facing a node `direction` points at: a fork opens onto it, an arrow or a triangle points at it.
     ///
@@ -47,6 +58,7 @@ impl Tip {
             (Self::Diamond, _) => glyphs.pick('⬦', 'o'),
             (Self::FilledDiamond, _) => glyphs.pick('⬥', '#'),
             (Self::Ring, _) => 'o',
+            (Self::CrossedRing, _) => glyphs.pick('⊕', 'o'),
             (Self::Bar, _) => glyphs.pick('┼', '+'),
             (Self::Fork, Direction::Right) => '<',
             (Self::Fork, Direction::Left) => '>',
@@ -70,11 +82,12 @@ mod tests {
             Tip::Diamond => 2,
             Tip::FilledDiamond => 3,
             Tip::Ring => 4,
-            Tip::Bar => 5,
-            Tip::Fork => 6,
-            Tip::Cross => 7,
+            Tip::CrossedRing => 5,
+            Tip::Bar => 6,
+            Tip::Fork => 7,
+            Tip::Cross => 8,
         };
 
-        assert_eq!(Tip::ALL.iter().map(|&tip| place(tip)).collect::<Vec<_>>(), (0..8).collect::<Vec<_>>());
+        assert_eq!(Tip::ALL.iter().map(|&tip| place(tip)).collect::<Vec<_>>(), (0..9).collect::<Vec<_>>());
     }
 }
