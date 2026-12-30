@@ -114,7 +114,7 @@ fn tip_kind(byte: u8) -> Tip {
 }
 
 fn symbol_kind(byte: u8) -> Symbol {
-    [Symbol::Dot, Symbol::RingedDot, Symbol::FilledDiamond, Symbol::SmallDot, Symbol::SmallRing][usize::from(byte) % 5]
+    [Symbol::Dot, Symbol::RingedDot, Symbol::FilledDiamond, Symbol::SmallDot, Symbol::SmallRing, Symbol::Times][usize::from(byte) % 6]
 }
 
 fn dots(byte: u8) -> Dots {

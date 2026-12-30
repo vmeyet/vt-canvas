@@ -1,8 +1,8 @@
 use crate::glyph::GlyphSet;
 
-/// A figure on one cell: a node too small for an outline, or a step of a scale.
+/// A figure on one cell: a node too small for an outline, a step of a scale, or the sign of a count.
 ///
-/// Only `● ○` are East Asian ambiguous, as box drawing is; a terminal that draws them two columns wide needs [`GlyphSet::Ascii`].
+/// Only `● ○ ×` are East Asian ambiguous, as box drawing is; a terminal that draws them two columns wide needs [`GlyphSet::Ascii`].
 /// `◆` is too, so the set takes the medium diamond.
 #[non_exhaustive]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -17,11 +17,13 @@ pub enum Symbol {
     SmallDot,
     /// `○`, `.` in ASCII, so `***..` reads as a scale: a step not reached.
     SmallRing,
+    /// `×`, `x` in ASCII: how many times, the number written after it as text.
+    Times,
 }
 
 impl Symbol {
     #[cfg(test)]
-    pub(crate) const ALL: &[Self] = &[Self::Dot, Self::RingedDot, Self::FilledDiamond, Self::SmallDot, Self::SmallRing];
+    pub(crate) const ALL: &[Self] = &[Self::Dot, Self::RingedDot, Self::FilledDiamond, Self::SmallDot, Self::SmallRing, Self::Times];
 
     pub(crate) const fn glyph(self, glyphs: GlyphSet) -> char {
         match self {
@@ -30,6 +32,7 @@ impl Symbol {
             Self::FilledDiamond => glyphs.pick('⬥', '?'),
             Self::SmallDot => glyphs.pick('●', '*'),
             Self::SmallRing => glyphs.pick('○', '.'),
+            Self::Times => glyphs.pick('×', 'x'),
         }
     }
 }
@@ -47,8 +50,9 @@ mod tests {
             Symbol::FilledDiamond => 2,
             Symbol::SmallDot => 3,
             Symbol::SmallRing => 4,
+            Symbol::Times => 5,
         };
 
-        assert_eq!(Symbol::ALL.iter().map(|&symbol| place(symbol)).collect::<Vec<_>>(), (0..5).collect::<Vec<_>>());
+        assert_eq!(Symbol::ALL.iter().map(|&symbol| place(symbol)).collect::<Vec<_>>(), (0..6).collect::<Vec<_>>());
     }
 }
